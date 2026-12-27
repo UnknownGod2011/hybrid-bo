@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Changes results:** GP likelihood and covariance use a single Cholesky solve and
+  diagonal lengthscale scaling, respectively. Results may differ by rounding.
+
 ## 0.5.1 (2026-12-07)
 
 A GP's log marginal likelihood for symbolic training outputs. Nothing breaks.

@@ -192,3 +192,40 @@ def test_gp_checks():
             *((A, B), OUT, X_train, Y_train),
             *(Scaler(np.ones(2), np.zeros(2)), Scaler(np.ones(1), np.zeros(1))),
         ).predict(np.zeros((3, 1)))
+
+
+@pytest.mark.parametrize("lengthscale", [1.0, (2.0, 1.0, 4.0), (1.0, 1.0, 1.0)])
+def test_kernel_scalar_and_per_input_lengthscales(lengthscale):
+    """Shared and per-input lengthscales give the scaled distance, including symbols."""
+    X1 = np.array([[1.0, 4.0, 8.0], [2.0, 3.0, 1.0]])
+    X2 = np.array([[3.0, 2.0, 4.0]])
+    r2 = cdist(
+        X1 / np.asarray(lengthscale), X2 / np.asarray(lengthscale), "sqeuclidean"
+    )
+    r = np.sqrt(r2)
+    ref = (1 + np.sqrt(5) * r + 5 / 3 * r2) * np.exp(-np.sqrt(5) * r)
+    kernel = Matern52(lengthscale=lengthscale)
+    np.testing.assert_allclose(
+        cas.evalf(kernel.covariance(cas.SX(X1), cas.SX(X2))).full(),
+        ref,
+        rtol=RTOL,
+        atol=ATOL,
+    )
+    values = np.atleast_1d(lengthscale)
+    w = cas.SX.sym("w", len(values))
+    learned = Matern52(ard=isinstance(lengthscale, tuple)).with_learned(
+        [w[i] for i in range(len(values))], 3
+    )
+    symbolic = learned.covariance(cas.SX(X1), cas.SX(X2))
+    actual = cas.Function("covariance", [w], [symbolic])(values).full()
+    np.testing.assert_allclose(actual, ref, rtol=RTOL, atol=ATOL)
+
+
+def test_kernel_checks_input_and_lengthscale_shapes():
+    """A tuple needs one lengthscale per input, and both input widths must match."""
+    X = cas.SX.zeros(2, 3)
+    for lengthscale in [(1.0, 2.0), (1.0, 2.0, 3.0, 4.0)]:
+        with pytest.raises(ValueError, match="lengthscale"):
+            Matern52(lengthscale=lengthscale).covariance(X, X)
+    with pytest.raises(ValueError, match="X2"):
+        Matern52(lengthscale=1.0).covariance(X, cas.SX.zeros(1, 2))

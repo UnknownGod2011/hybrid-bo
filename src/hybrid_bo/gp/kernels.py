@@ -79,9 +79,9 @@ class Matern52:
 
         # Squared distances, each input divided by its lengthscale, clamped at 1e-30 so
         # sqrt has a finite derivative at zero (as gpytorch does)
-        row = cas.horzcat(*lengthscales)
-        Z1 = X1 / cas.repmat(row, X1.shape[0], 1)
-        Z2 = X2 / cas.repmat(row, X2.shape[0], 1)
+        D = cas.diag(cas.DM.ones(n_inputs) / cas.vertcat(*lengthscales))
+        Z1 = X1 @ D
+        Z2 = X2 @ D
         squared_norms = cas.repmat(cas.sum2(Z1**2), 1, Z2.shape[0]) + cas.repmat(
             cas.sum2(Z2**2).T, Z1.shape[0], 1
         )

@@ -157,9 +157,9 @@ class FittedGP:
         # K = L L'. CasADi's `chol` gives the upper factor
         residual = Y - gp.mean.at(X)
         L = cas.chol(K).T
-        alpha = cas.solve(L.T, cas.solve(L, residual))
+        alpha = cas.solve(L, residual)
         value = -0.5 * (
-            residual.T @ alpha
+            cas.sumsqr(alpha)
             + 2 * cas.sum1(cas.log(cas.diag(L)))
             + self.Y.shape[0] * np.log(2 * np.pi)
         )
